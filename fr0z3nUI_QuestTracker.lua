@@ -886,6 +886,19 @@ local function IsSpellKnownSafe(spellID)
   spellID = tonumber(spellID)
   if not spellID then return false end
 
+  if C_SpellBook and type(C_SpellBook.IsSpellKnown) == "function" then
+    local ok, known = pcall(C_SpellBook.IsSpellKnown, spellID)
+    if ok and known ~= nil then
+      return known and true or false
+    end
+  end
+
+  local IsSpellKnownOrOverridesFn = _G and rawget(_G, "IsSpellKnownOrOverrides")
+  if IsSpellKnownOrOverridesFn then
+    local ok, known = pcall(IsSpellKnownOrOverridesFn, spellID)
+    if ok and known then return true end
+  end
+
   local IsSpellKnownFn = _G and rawget(_G, "IsSpellKnown")
   if IsSpellKnownFn then
     local ok, known = pcall(IsSpellKnownFn, spellID)
@@ -2695,6 +2708,10 @@ local function BuildRuleStatus(rule, ctx, opts)
 
   -- Player level gate (optional; applies to any rule type)
   if applyGates and not IsPlayerLevelGateMet(rule, ctx) then
+    return nil
+  end
+
+  if applyGates and not ns.GuideHelpers.IsDelveTierGateMet(rule, ctx) then
     return nil
   end
 
@@ -4971,6 +4988,10 @@ frame:RegisterEvent("BAG_UPDATE_DELAYED")
 frame:RegisterEvent("UNIT_AURA")
 frame:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
 frame:RegisterEvent("AREA_POIS_UPDATED")
+frame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+frame:RegisterEvent("PLAYER_AVG_ITEM_LEVEL_UPDATE")
+SafeRegisterEvent(frame, "WALK_IN_DATA_UPDATE")
+SafeRegisterEvent(frame, "ACTIVE_DELVE_DATA_UPDATE")
 
 -- Refresh quickly when spells/professions update (e.g. learning a new profession skill line).
 frame:RegisterEvent("SPELLS_CHANGED")

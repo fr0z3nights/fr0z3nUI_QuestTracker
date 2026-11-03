@@ -803,6 +803,24 @@ if not SlashCmdList["FR0Z3NUIFQT"] then
       return
     end
 
+    if cmd == "zgxx" then
+      if not (ns.Guide and ns.Guide.CloseAllZygorTabs) then
+        Say("Guide module not loaded.")
+        return
+      end
+      local closed, err = ns.Guide.CloseAllZygorTabs()
+      if closed then
+        Say(closed > 0 and ("Closed " .. closed .. " Zygor guide(s).") or "No Zygor guides open.")
+      elseif err == "unavailable" then
+        Say("Zygor is not loaded.")
+      elseif err == "combat" then
+        Say("In combat; Zygor guides will close when combat ends.")
+      else
+        Say("Could not close Zygor guides: " .. tostring(err))
+      end
+      return
+    end
+
     if cmd == "on" then
       SetFramesEnabled(true)
       RefreshAll()
@@ -1108,6 +1126,6 @@ if not SlashCmdList["FR0Z3NUIFQT"] then
       end
     end
 
-    Say("CoreCmd: /fqt (options), /fqt status, /fqt zgp, /fqt qc12345, /fqt prof ..., /fqt on, /fqt off, /fqt reset, /fqt rgb, /fqt aaq, /fqt aaqs, /fqt debug ..., /fqt twdebug, /fqt twclear, /fqt evdebug, /fqt framedebug [frameID], /fqt ruledebug <ruleKey>, /fqt evclear")
+    Say("CoreCmd: /fqt (options), /fqt status, /fqt zgp, /fqt zgxx, /fqt qc12345, /fqt prof ..., /fqt on, /fqt off, /fqt reset, /fqt rgb, /fqt aaq, /fqt aaqs, /fqt debug ..., /fqt twdebug, /fqt twclear, /fqt evdebug, /fqt framedebug [frameID], /fqt ruledebug <ruleKey>, /fqt evclear")
   end)
 end

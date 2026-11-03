@@ -4,6 +4,39 @@ Format: `YYYY.MM.DD.NN` (TOC `## Version`) — short summary. Newest at the top.
 
 Discipline: bump TOC `## Version` on every behavior/UI change (sanity check stays meaningful).
 
+## 2026.11.01.01
+- Files: `fUI_QTGuideHelper.lua`, `README.md`, `fr0z3nUI_QuestTracker.toc`, `README Changelog.md`.
+- Add `%wqt` for the world quest's remaining time: three characters, rounded down, `01M` through `99M` below 100 minutes, then `01H` through `99H` (capped). Unavailable or expired time displays `---`. Uses `C_TaskQuest.GetQuestTimeLeftSeconds` and the existing visible-countdown refresh.
+
+## 2026.10.30.02
+- Files: `fr0z3nUI_QuestTracker.lua`, `README.md`, `fr0z3nUI_QuestTracker.toc`, `README Changelog.md`.
+- Spell visibility: use `C_SpellBook.IsSpellKnown` before legacy globals, which may be absent on current Retail. This lets the Housing Axe reminder recognize the learned Find Lumber spell without relying on removed APIs.
+
+## 2026.10.30.01
+- Files: `fUI_QTGuideXP00.lua`, `fr0z3nUI_QuestTracker.lua`, `README.md`, `fr0z3nUI_QuestTracker.toc`, `README Changelog.md`.
+- Housing Axe: hide the reminder when the character knows Find Lumber (1256697), replacing vendor, item-count, and purchase-cache checks. Minimap tracking can remain off without showing the reminder.
+- Spell visibility gates now recognize `IsSpellKnownOrOverrides`, retaining existing known-spell fallbacks.
+
+## 2026.10.25.01
+- Files: fUI_QTGuide.lua, fr0z3nUI_QuestTracker.toc
+- Zygor close-on-turn-in and quest-step jumps now survive `/reload` and relog: the pending action is saved per character and re-armed once Zygor restores its tabs (dropped if that guide tab is no longer open). If the quest was turned in meanwhile, the guide closes on login.
+
+## 2026.10.24.01
+- Files: fUI_QTGuide.lua, fUI_QTCoreCmd.lua, README.md, fr0z3nUI_QuestTracker.toc
+- Add `/fqt zgxx` to close all open Zygor guide tabs; deferred until combat ends if used in combat.
+
+## 2026.10.21.03
+- Files: `fUI_QTGuideHelper.lua`, `README.md`, `README Changelog.md`, `fr0z3nUI_QuestTracker.toc`.
+- DelveTier: quietly keep gated rows hidden until tier requirements arrive through normal delve use; remove the missing-tier-data prompt.
+
+## 2026.10.21.02
+- Files: `fUI_QTGuideHelper.lua`, `fr0z3nUI_QuestTracker.lua`, `README.md`, `README Changelog.md`, `fr0z3nUI_QuestTracker.toc`.
+- Rules: enforce `DelveTier = N` as a minimum FGO-style recommended tier: highest unlocked native tier whose suggested item level is met by equipped gear. Cache native requirements per character/build for use away from entrances, refresh on gear/delve updates, and hide gated rows with a one-time diagnostic when data is unavailable. Existing Wah'du Tier 8 gates now apply.
+
+## 2026.10.21.01
+- Files: `fUI_QTGuideEvent.lua`, `README Changelog.md`, `fr0z3nUI_QuestTracker.toc`.
+- Calendar holidays: stop suppressing names ending in "End" or "Ends" on Wednesdays, which incorrectly hid Hallow's End while active. Continue checking today's calendar entries and their start/end times; retain the Timewalking-specific stale-entry handling.
+
 ## 2026.10.18.02
 - Files: `fUI_QTUsageUIR.lua`, `README.md`, `README Changelog.md`, `fr0z3nUI_QuestTracker.toc`.
 - List entries: explicit `pad = 0` removes the normal gap and frame-wide list spacing after that entry. Omitted and nonzero padding retain existing behaviour; frame margins are unchanged.

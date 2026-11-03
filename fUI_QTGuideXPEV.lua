@@ -249,7 +249,7 @@ local bakedRules = {
 --	Harvest Festival
 	{key = "XPEV:Harvest",	event = "Harvest",	order = 00,																			label = "Harvest Festival", resting = true, frameID = "list2", 								font = "lsm:Bazooka", size = 16, color = "6b21a8", align = "center", questInfo = "Harvest Festival", 		aura = { eventKind = "calendar", keywords = { "Harvest Festival" }, includeHolidayText = true, mustHave = true, rememberDaily = true }, },
 --	Hallows End
-	{key = "XPEV:Hallow0",	event = "Hallows",	order = 00, 																		label = "Hallows End",						frameID = "list2", 								font = "lsm:Bazooka", size = 24, color = "6b21a8", align = "center", questInfo = "H A L L O W S  E N D", 	aura = { eventKind = "calendar", keywords = { "Hallow's End" }, includeHolidayText = true, mustHave = true, rememberDaily = true }, },
+	{key = "XPEV:Hallow0",	event = "Hallows",	order = 00, 																		label = "Hallows End",						frameID = "list2", 								font = "lsm:Bazooka", size = 24, color = "FF6021A8", align = "center", questInfo = "H A L L O W S  E N D", aura = { eventKind = "calendar", keywords = { "Hallow's End" }, includeHolidayText = true, mustHave = true, rememberDaily = true }, },
 	{key = "XPEV:Hallow2",	event = "Hallows",	order = 01,	item = {itemID = 33226, required = {N,M,N,0}, indp = 1,}, 				label = "Hallows End Tokens", 				frameID = "list2", 								font = "lsm:Bazooka", size = 15, color = "b88fe6", align = "center", itemInfo = "WB Tokens", 				aura = { eventKind = "calendar", keywords = { "Hallow's End" }, includeHolidayText = true, mustHave = true, rememberDaily = true }, zygor = { "EVENTS\\Hallow's End\\Achievements\\Tricks and Treats",0,1,1 }, },
 
 

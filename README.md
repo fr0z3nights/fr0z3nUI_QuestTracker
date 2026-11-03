@@ -14,6 +14,7 @@ Tracks quest completion with bar/list frames and rule packs (per expansion). Inc
 - `/fqt reset` — reset frame positions to defaults
 - `/fqt rgb` — open the RGB helper/picker
 - `/fqt zgp` - print the active Zygor guide's full path as a quoted, escaped Lua string ready to use in `zygor = { ... }`; reports when Zygor or an active guide is unavailable.
+- `/fqt zgxx` - close all open Zygor guide tabs (macro-friendly); in combat, closing is deferred until combat ends.
 - `/fqtzygor bypass on` - suppress Zygor guide-eligibility warnings account-wide (default on)
 - `/fqtzygor bypass off` - restore Zygor's normal eligibility checks
 
@@ -28,6 +29,39 @@ Tracks quest completion with bar/list frames and rule packs (per expansion). Inc
 
 ## Notes
 - Rule packs are loaded via the `.toc` and can be disabled by commenting out lines.
+
+### Housing lumber unlock
+The Housing Axe reminder checks whether the character knows Find Lumber (1256697),
+using the spell visibility gate with `C_SpellBook.IsSpellKnown` and legacy
+known-spell fallbacks. It no longer depends on the hatchet being sold by a vendor,
+bag contents, or cached purchases. Turning off minimap lumber tracking does not
+make the reminder reappear.
+
+### Delve tier visibility
+Set `DelveTier = 8` on any rule to require a recommended delve tier of **8 or higher**.
+Like FGO's tier picker, this uses the highest unlocked native tier whose
+`suggestedILvl` is no higher than the character's **equipped** item level.
+It does not use the current delve's tier, manually selected tier, or bag item level,
+and does not require FGO to be installed.
+
+Native tier requirements and unlock flags are cached per character and game build,
+then refreshed whenever entrance tier data is available during normal delve use.
+Until then, gated rows stay hidden without a missing-tier-data notification.
+Equipment and delve-data updates refresh visibility;
+edit-mode previews bypass the gate like other visibility gates.
+
+### World quest time remaining
+Use `%wqt` in displayed info text on a rule with `wqID = { questID, mapID }`:
+
+```lua
+questInfo = " - Eversong WQ  %wqt  %wqg",
+```
+
+The result is exactly three characters: `01M` through `99M` below 100 minutes,
+then whole hours capped at `99H`. Values round down, with a minimum of `01M`
+for an unexpired quest. For example, 99 minutes shows `99M`, 100 minutes shows
+`01H`, and 72 hours shows `72H`. Unavailable or expired time shows `---`.
+Time refreshes every second while displayed, using the existing countdown timer.
 
 ### Hourly countdowns
 Use `%cdhr` in displayed info text to count down to the next top of the realm-clock

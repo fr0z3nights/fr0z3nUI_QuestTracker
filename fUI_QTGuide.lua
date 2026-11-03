@@ -97,6 +97,15 @@ function G.InstallZygorBypass()
 	return true
 end
 
+-- The pending close/step action is mirrored to per-character saved data so it survives /reload and relog.
+function G.SetZygorCloseQuest(pending)
+	G._zygorCloseQuest = pending
+	local char = rawget(_G, "fr0z3nUI_QuestTracker_Char")
+	if type(char) == "table" then
+		char.zygorCloseQuest = pending
+	end
+end
+
 function G.LoadZygorGuide(rule)
 	if not G.HasZygorLink(rule) then return false end
 	local zygor = rawget(_G, "ZGV")
@@ -151,14 +160,14 @@ function G.LoadZygorGuide(rule)
 				end
 			end
 			zygor.Tabs:LoadGuideToTab(guide, tonumber(zygorStep))
-			G._zygorCloseQuest = nil
+			G.SetZygorCloseQuest(nil)
 			local questID = tonumber(rule.questID)
 			if (closeOnTurnIn == 1 and questID and questID > 0) or questSteps then
-				G._zygorCloseQuest = {
+				G.SetZygorCloseQuest({
 					questID = closeOnTurnIn == 1 and questID or nil,
 					title = guide.title,
 					questSteps = questSteps,
-				}
+				})
 			end
 		else
 			local worldQuests = zygor.WorldQuests
@@ -168,14 +177,14 @@ function G.LoadZygorGuide(rule)
 				print("|cff00ccff[FQT]|r Zygor world quest guide unavailable for quest " .. tostring(questID))
 				return false
 			end
-			G._zygorCloseQuest = nil
+			G.SetZygorCloseQuest(nil)
 			if closeOnTurnIn == 1 then
 				local guide = worldQuests.Guides and worldQuests.Guides[mapID]
 				if not (guide and type(guide.title) == "string") then
 					print("|cff00ccff[FQT]|r Could not track Zygor world quest closure: resolved guide unavailable.")
 					return false
 				end
-				G._zygorCloseQuest = { questID = questID, title = guide.title }
+				G.SetZygorCloseQuest({ questID = questID, title = guide.title })
 			end
 		end
 		return true
@@ -184,6 +193,37 @@ function G.LoadZygorGuide(rule)
 		print("|cff00ccff[FQT]|r Could not load Zygor guide: " .. tostring(result))
 	end
 	return ok and result == true
+end
+
+-- Returns closed count, or nil plus a reason ("unavailable", "combat", or an error).
+function G.CloseAllZygorTabs()
+	local zygor = rawget(_G, "ZGV")
+	local pool = zygor and zygor.Tabs and zygor.Tabs.Pool
+	if type(pool) ~= "table" then return nil, "unavailable" end
+	if InCombatLockdown() then
+		G._zygorCloseAllPending = true
+		return nil, "combat"
+	end
+	G._zygorCloseAllPending = nil
+	local closed = 0
+	local ok, err = pcall(function()
+		-- RemoveTab reorders the pool, so rescan from the start after each close.
+		for _ = 1, #pool do
+			local target
+			for _, tab in ipairs(pool) do
+				if tab.guide and type(tab.RemoveTab) == "function" then
+					target = tab
+					break
+				end
+			end
+			if not target then break end
+			target:RemoveTab()
+			closed = closed + 1
+		end
+	end)
+	if closed > 0 then G.SetZygorCloseQuest(nil) end
+	if not ok then return nil, tostring(err) end
+	return closed
 end
 
 do
@@ -232,7 +272,35 @@ do
 			end
 		end
 	end
-	listener:SetScript("OnEvent", function(_, event, questID)
+	local OnEvent
+	-- Re-arm a saved pending action once Zygor has restored its tabs; drop it if the guide tab is gone.
+	local function RestorePending(attempt)
+		attempt = attempt or 0
+		local char = rawget(_G, "fr0z3nUI_QuestTracker_Char")
+		local saved = type(char) == "table" and char.zygorCloseQuest
+		if type(saved) ~= "table" or type(saved.title) ~= "string" then
+			if type(char) == "table" then char.zygorCloseQuest = nil end
+			return
+		end
+		if G._zygorCloseQuest then return end -- a guide was loaded since login; it owns the slot now
+		local zygor = rawget(_G, "ZGV")
+		local pool = zygor and zygor.initialized and zygor.Tabs and zygor.Tabs.Pool
+		if type(pool) ~= "table" then
+			if attempt < 60 and zygor then
+				C_Timer.After(1, function() RestorePending(attempt + 1) end)
+			end
+			return
+		end
+		for _, tab in ipairs(pool) do
+			if tab.guide and tab.title == saved.title then
+				G._zygorCloseQuest = saved
+				OnEvent(nil, "QUEST_LOG_UPDATE")
+				return
+			end
+		end
+		char.zygorCloseQuest = nil
+	end
+	OnEvent = function(_, event, questID)
 		if event == "QUEST_LOG_UPDATE" then
 			local pending = G._zygorCloseQuest
 			if not (pending and pending.questID and C_QuestLog.IsQuestFlaggedCompleted(pending.questID)) then
@@ -241,12 +309,22 @@ do
 			event, questID = "QUEST_TURNED_IN", pending.questID
 		end
 		if event == "PLAYER_REGEN_ENABLED" then
+			if G._zygorCloseAllPending and not InCombatLockdown() then
+				local closed, err = G.CloseAllZygorTabs()
+				if not closed then
+					print("|cff00ccff[FQT]|r Could not close Zygor guides: " .. tostring(err))
+				end
+				return
+			end
 			local pending = G._zygorCloseQuest
 			if pending and pending.closeReady and not InCombatLockdown() then
-				G._zygorCloseQuest = nil
+				G.SetZygorCloseQuest(nil)
 				UpdatePendingTab(pending, true)
 			end
 			return
+		end
+		if event == "PLAYER_LOGIN" then
+			RestorePending()
 		end
 		if event ~= "QUEST_TURNED_IN" then
 			TryInstall()
@@ -262,7 +340,7 @@ do
 				pending.closeReady = true
 				return
 			end
-			G._zygorCloseQuest = nil
+			G.SetZygorCloseQuest(nil)
 		else
 			if pending.closeReady then return end
 			for _, action in ipairs(pending.questSteps or {}) do
@@ -271,7 +349,8 @@ do
 			if not step then return end
 		end
 		UpdatePendingTab(pending, close, step)
-	end)
+	end
+	listener:SetScript("OnEvent", OnEvent)
 	TryInstall()
 	SLASH_FQTZYGOR1 = "/fqtzygor"
 	SlashCmdList.FQTZYGOR = function(message)

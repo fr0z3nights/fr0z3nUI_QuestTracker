@@ -222,8 +222,16 @@ SetZone("Silvermoon City, Quel'Thalas")
 	KQuest(93767, "Midnight: Arcantina")			            	--	Scheduled	Player
 	KQuest(93890, "Midnight: Abundance")			            	--	Scheduled	Player
 	KQuest(93913, "Midnight: World Boss")			            	--	Scheduled	Player
-	KQuest(94457, "Midnight: Battleground")			            	--	Scheduled	Player
-	KQuest(93911, "Midnight: Dungeons")			            		--	Scheduled	Player
+	KQuest(94457, "Midnight: Battleground")							--	Scheduled	Player
+	KQuest(93911, "Midnight: Dungeons")								--	Scheduled	Player
+
+	KQuest(93755, "Halduron: Den of Nalorakk")						--	Scheduled	Player
+	KQuest(93754, "Halduron: Maisara Caverns")						--	Scheduled	Player
+	KQuest(93753, "Halduron: Magister's Terrace")					--	Scheduled	Player
+
+	KQuest(98951, "Wah'du 1")										--	Scheduled	Player
+	KQuest(98963, "Wah'du 2")										--	Scheduled	Player
+	KQuest(98962, "Wah'du 3")										--	Scheduled	Player
 
 	KQuest(93525, "Nulling Nullaeus")			            		--	Scheduled	Player		
 	KQuest(95468, "Hope in the Darkest Corners")	          		--	Scheduled	Player		

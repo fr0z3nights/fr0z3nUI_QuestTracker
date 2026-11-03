@@ -2,12 +2,119 @@ local addonName, ns = ...
 
 ns.GuideHelpers = ns.GuideHelpers or {}
 
+do
+  local reported = {}
+
+  local function Report(message)
+    if reported[message] then return end
+    reported[message] = true
+    ns.Print("DelveTier: " .. message)
+  end
+
+  local function GetRecommendedDelveTier()
+    local _, ch = ns.NormalizeSV()
+    local _, build = GetBuildInfo()
+    local cache = ch.cache.delveTierRequirements
+    if type(cache) ~= "table" or cache.build ~= build then
+      cache = { build = build }
+      ch.cache.delveTierRequirements = cache
+    end
+
+    if C_DelvesUI and type(C_DelvesUI.GetDelveEntranceTiers) == "function" then
+      local ok, infos = pcall(C_DelvesUI.GetDelveEntranceTiers)
+      if ok and type(infos) == "table" then
+        local tiers = {}
+        for _, info in ipairs(infos) do
+          if type(info) == "table" then
+            local tier, itemLevel = tonumber(info.tier), tonumber(info.suggestedILvl)
+            if tier and tier > 0 and itemLevel and itemLevel > 0
+                and type(info.unlocked) == "boolean" then
+              tiers[#tiers + 1] = { tier = tier, suggestedILvl = itemLevel, unlocked = info.unlocked }
+            end
+          end
+        end
+        if #tiers > 0 then cache.tiers = tiers end
+      elseif not ok then
+        Report("could not read entrance tiers: " .. tostring(infos))
+      end
+    end
+
+    if type(cache.tiers) ~= "table" or not cache.tiers[1] then
+      return nil
+    end
+    if type(GetAverageItemLevel) ~= "function" then
+      Report("equipped item-level API unavailable; gated rows remain hidden.")
+      return nil
+    end
+    local ok, _, equippedItemLevel = pcall(GetAverageItemLevel)
+    equippedItemLevel = ok and tonumber(equippedItemLevel) or nil
+    if not equippedItemLevel or equippedItemLevel <= 0 then
+      Report("equipped item level unavailable; gated rows remain hidden until gear data is available.")
+      return nil
+    end
+
+    local recommended = 0
+    for _, info in ipairs(cache.tiers) do
+      if info.unlocked == true and equippedItemLevel >= info.suggestedILvl and info.tier > recommended then
+        recommended = info.tier
+      end
+    end
+    return recommended
+  end
+
+  function ns.GuideHelpers.IsDelveTierGateMet(rule, ctx)
+    if rule.DelveTier == nil then return true end
+    local want = tonumber(rule.DelveTier)
+    if not want or want <= 0 or want % 1 ~= 0 then
+      Report("invalid minimum tier on rule " .. tostring(rule.key or rule.label) .. "; row hidden.")
+      return false
+    end
+    local have
+    if type(ctx) == "table" then
+      if not ctx.delveTierChecked then
+        ctx.recommendedDelveTier = GetRecommendedDelveTier()
+        ctx.delveTierChecked = true
+      end
+      have = ctx.recommendedDelveTier
+    else
+      have = GetRecommendedDelveTier()
+    end
+    return have ~= nil and have >= want
+  end
+end
+
 local realmHourOffset
+local worldQuestTimeApiNotice = false
+
+local function GetWorldQuestTimeText(owner)
+  local rule = type(owner) == "table" and owner.rule
+  local questID = type(rule) == "table" and type(rule.wqID) == "table" and tonumber(rule.wqID[1])
+  if not questID or questID <= 0 then return "---" end
+  if not (C_TaskQuest and type(C_TaskQuest.GetQuestTimeLeftSeconds) == "function") then
+    if not worldQuestTimeApiNotice then
+      worldQuestTimeApiNotice = true
+      print("[FQT] World quest time API unavailable; %wqt displays ---.")
+    end
+    return "---"
+  end
+  local seconds = C_TaskQuest.GetQuestTimeLeftSeconds(questID)
+  if type(issecretvalue) == "function" and issecretvalue(seconds) then return "---" end
+  if type(seconds) ~= "number" or seconds <= 0 then return "---" end
+  local minutes = seconds / 60
+  if minutes < 100 then
+    return string.format("%02dM", math.max(1, math.floor(minutes)))
+  end
+  return string.format("%02dH", math.min(99, math.floor(minutes / 60)))
+end
 
 function ns.GuideHelpers.ApplyClockCountdowns(text, owners, owner)
   if type(text) ~= "string" then return text, false end
+  local hasWorldQuestTime = text:find("%wqt", 1, true) ~= nil
+  if hasWorldQuestTime then
+    text = text:gsub("%%wqt", GetWorldQuestTimeText(owner))
+  end
   if not text:find("%cdhr", 1, true) and not text:find("%cdtp", 1, true) then
-    return text, false
+    return text, hasWorldQuestTime
   end
 
   local serverTime = GetServerTime()

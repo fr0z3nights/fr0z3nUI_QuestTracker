@@ -793,22 +793,6 @@ local function CalendarKeywordCacheKey(keywords)
 end
 
 local function IsCalendarEventActiveByKeywords(keywords, includeHolidayText)
-  local isWednesday = false
-  if type(date) == "function" then
-    isWednesday = (tonumber(date("%w")) == 3)
-  end
-
-  local function IsWednesdayEndsTitle(titleLower)
-    if not isWednesday then return false end
-    return (type(titleLower) == "string") and (string.match(titleLower, "[%s]ends?%s*$") ~= nil)
-  end
-
-  local function HolidayNameLowerFromText(holidayText)
-    if type(holidayText) ~= "string" or holidayText == "" then return "" end
-    local firstLine = holidayText:match("^([^\n]+)")
-    return (firstLine and firstLine ~= "") and string.lower(firstLine) or string.lower(holidayText)
-  end
-
   local kwList = NormalizeCalendarKeywords(keywords)
   if not kwList then return false, false end
 
@@ -866,11 +850,6 @@ local function IsCalendarEventActiveByKeywords(keywords, includeHolidayText)
 
         local title = GetCalendarEventText(0, day, i) or ""
         local titleLower = string.lower(title)
-        local holidayNameLower = HolidayNameLowerFromText(holidayText)
-        if IsWednesdayEndsTitle(titleLower) or IsWednesdayEndsTitle(holidayNameLower) then
-          titleLower = ""
-          holidayText = ""
-        end
 
         local hay = titleLower
         if string.len(holidayText) > 0 then
