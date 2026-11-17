@@ -329,7 +329,11 @@ function ns.Render.RenderBar(frameDef, frame, entries)
           btn:SetPoint("TOPLEFT", fs, "TOPLEFT", -2, 2)
           btn:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 2 + indW, -2)
           btn._entry = EntryForSlot(i)
-          local clickable = editMode or (ns.Guide and ns.Guide.HasZygorLink(btn._entry and btn._entry.rule)) or false
+          local r0 = btn._entry and btn._entry.rule
+          local clickable = editMode
+            or (ns.Guide and ns.Guide.HasZygorLink(r0))
+            or (ns.Guide and ns.Guide.GetRuleCopyText and ns.Guide.GetRuleCopyText(r0) ~= nil)
+            or false
           btn:EnableMouse(clickable)
           if clickable then btn:Show() else btn:Hide() end
         end
@@ -695,7 +699,10 @@ function ns.Render.RenderList(frameDef, frame, entries)
       btn:SetPoint("BOTTOMRIGHT", fs, "BOTTOMRIGHT", 2, -2)
       btn._entry = e
       btn._entryAbsIndex = i + offset
-      local clickable = editMode or (ns.Guide and ns.Guide.HasZygorLink(e and e.rule)) or false
+      local clickable = editMode
+        or (ns.Guide and ns.Guide.HasZygorLink(e and e.rule))
+        or (ns.Guide and ns.Guide.GetRuleCopyText and ns.Guide.GetRuleCopyText(e and e.rule) ~= nil)
+        or false
       btn:EnableMouse(clickable)
       if clickable then btn:Show() else btn:Hide() end
     end

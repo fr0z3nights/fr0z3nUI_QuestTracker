@@ -2521,6 +2521,25 @@ local function BuildRuleStatus(rule, ctx, opts)
     end
   end
 
+  -- Class exclusion gate (optional): hide the rule for the listed class(es).
+  if applyGates and type(rule) == "table" and rule.xclass ~= nil then
+    local have = tostring((ctx and ctx.class) or GetPlayerClass() or ""):upper()
+    local want = rule.xclass
+
+    if type(want) == "table" then
+      for _, c in ipairs(want) do
+        if tostring(c):upper() == have then
+          return nil
+        end
+      end
+    else
+      local w = tostring(want):upper()
+      if w ~= "" and w ~= "NONE" and have ~= "" and have == w then
+        return nil
+      end
+    end
+  end
+
   -- Profession gate (optional): skillLineID or profession name.
   -- Uses trade-skill-line querying when available (supports secondary/archaeology/etc).
   if applyGates and type(rule) == "table" and rule.profession ~= nil then
@@ -3949,6 +3968,61 @@ local function EnsureFontString(parent, idx, fontDef)
   return fs
 end
 
+-- Click-to-copy popup: WoW cannot write the OS clipboard, so show a prefilled,
+-- preselected edit box the user can Ctrl+C from.
+local copyTextPopup
+local function ShowCopyTextPopup(text)
+  text = tostring(text or "")
+  if text == "" then return end
+
+  if not copyTextPopup then
+    local f = CreateFrame("Frame", "fr0z3nUI_QuestTrackerCopyPopup", UIParent,
+      (BackdropTemplateMixin and "BackdropTemplate") or nil)
+    f:SetSize(320, 58)
+    f:SetPoint("CENTER", UIParent, "CENTER", 0, 180)
+    f:SetFrameStrata("DIALOG")
+    f:EnableMouse(true)
+    f:SetMovable(true)
+    f:RegisterForDrag("LeftButton")
+    f:SetScript("OnDragStart", f.StartMoving)
+    f:SetScript("OnDragStop", f.StopMovingOrSizing)
+    if f.SetBackdrop then
+      f:SetBackdrop({
+        bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+        edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+        tile = true, tileSize = 16, edgeSize = 12,
+        insets = { left = 3, right = 3, top = 3, bottom = 3 },
+      })
+      f:SetBackdropColor(0, 0, 0, 0.9)
+    end
+
+    local label = f:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    label:SetPoint("TOPLEFT", 10, -8)
+    label:SetText("Ctrl+C to copy, Esc to close")
+
+    local eb = CreateFrame("EditBox", nil, f, "InputBoxTemplate")
+    eb:SetPoint("TOPLEFT", 16, -22)
+    eb:SetPoint("TOPRIGHT", -12, -22)
+    eb:SetHeight(20)
+    eb:SetAutoFocus(false)
+    eb:SetScript("OnEscapePressed", function() f:Hide() end)
+    eb:SetScript("OnEnterPressed", function() f:Hide() end)
+    eb:SetScript("OnEditFocusGained", function(self)
+      if self.HighlightText then self:HighlightText() end
+    end)
+    f._eb = eb
+    f:Hide()
+    copyTextPopup = f
+  end
+
+  copyTextPopup._eb:SetText(text)
+  copyTextPopup:Show()
+  copyTextPopup._eb:SetFocus()
+  if copyTextPopup._eb.HighlightText then
+    copyTextPopup._eb:HighlightText()
+  end
+end
+
 local function EnsureRowButton(frame, idx)
   if frame.buttons and frame.buttons[idx] then return frame.buttons[idx] end
   frame.buttons = frame.buttons or {}
@@ -3962,6 +4036,14 @@ local function EnsureRowButton(frame, idx)
     if not r then return end
 
     if not editMode then
+      local copyText = ns.Guide and ns.Guide.GetRuleCopyText and ns.Guide.GetRuleCopyText(r)
+      if copyText and GameTooltip then
+        GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
+        GameTooltip:SetText("Click to copy")
+        GameTooltip:AddLine(copyText, 1, 1, 1, true)
+        GameTooltip:Show()
+        return
+      end
       if ns.Guide and ns.Guide.HasZygorLink(r)
         and select(2, ns.Guide.GetZygorDetails(r)) == 1 and GameTooltip then
         GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
@@ -4003,8 +4085,15 @@ local function EnsureRowButton(frame, idx)
     if not (e and e.rule) then return end
 
     if not editMode then
-      if button == "LeftButton" and ns.Guide and ns.Guide.HasZygorLink(e.rule) then
-        ns.Guide.LoadZygorGuide(e.rule)
+      if button == "LeftButton" then
+        local copyText = ns.Guide and ns.Guide.GetRuleCopyText and ns.Guide.GetRuleCopyText(e.rule)
+        if copyText then
+          ShowCopyTextPopup(copyText)
+          return
+        end
+        if ns.Guide and ns.Guide.HasZygorLink(e.rule) then
+          ns.Guide.LoadZygorGuide(e.rule)
+        end
       end
       return
     end
@@ -4969,6 +5058,45 @@ end
 -- Expose for split quest event handler module.
 ns.QueueTryAbandonQuestX = QueueTryAbandonQuestX
 
+-- Dev sanity check: duplicate rule keys silently collide (easy to create by
+-- copy-pasting entries between rule packs); warn once at login.
+local function WarnDuplicateRuleKeys()
+  local seen = {}
+  local dupes = {}
+
+  local function visit(list)
+    for _, r in ipairs(list or {}) do
+      if type(r) == "table" then
+        if type(r.key) == "string" and r.key ~= "" then
+          local n = (seen[r.key] or 0) + 1
+          seen[r.key] = n
+          if n == 2 then
+            dupes[#dupes + 1] = r.key
+          end
+        end
+        if type(r.children) == "table" then
+          visit(r.children)
+        end
+        if type(r.questGroup) == "table" then
+          local qg = r.questGroup
+          if type(qg.status) == "table" then
+            visit({ qg.status })
+          end
+          if type(qg.children) == "table" then
+            visit(qg.children)
+          end
+        end
+      end
+    end
+  end
+
+  visit(ns.rules)
+
+  for _, key in ipairs(dupes) do
+    Print("|cffff4040Duplicate rule key:|r " .. key .. " (x" .. tostring(seen[key]) .. ")")
+  end
+end
+
 -- Events
 frame = CreateFrame("Frame")
 
@@ -5086,6 +5214,7 @@ local function FQT_OnEvent(_, event, ...)
 
   if event == "PLAYER_LOGIN" then
     NormalizeSV()
+    WarnDuplicateRuleKeys()
     MaybeAutoClearTimewalkingKindOncePerWeek()
     MaybeAutoResetEventsOncePerDay()
     if ns and ns.RequestWarbandCurrencyData then

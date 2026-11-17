@@ -4,6 +4,21 @@ Format: `YYYY.MM.DD.NN` (TOC `## Version`) — short summary. Newest at the top.
 
 Discipline: bump TOC `## Version` on every behavior/UI change (sanity check stays meaningful).
 
+## 2026.11.17.02
+- Files: `fr0z3nUI_QuestTracker.lua`, `fUI_QTGuide.lua`, `fUI_QTUsageUIR.lua`, `fUI_QTGuideXP12.lua`, `fr0z3nUI_QuestTracker.toc`, `README Changelog.md`.
+- Rules: new optional `copyText` key — left-clicking the tracker row opens a small movable popup with the text prefilled and preselected for Ctrl+C (Esc/Enter closes); hover shows a "Click to copy" tooltip. `copyText` takes priority over a `zygor` click on the same rule; rows with `copyText` are mouse-enabled like Zygor-linked rows.
+- Rules: login-time sanity check prints a `Duplicate rule key` warning when two baked rules share a `key` (including `children`/`questGroup` nesting); duplicates silently collide and are easy to create by copy-pasting between rule packs.
+- XP12: Thalassian Skeleton Key row is click-to-copy ("Thalassian Skeleton Key").
+
+## 2026.11.17.01
+- Files: `fr0z3nUI_QuestTracker.lua`, `fUI_QTGuideXP12.lua`, `fr0z3nUI_QuestTracker.toc`, `README Changelog.md`.
+- Rules: new optional `xclass` gate (string or list, mirrors `class`) that hides a rule for the listed class(es).
+- XP12: Thalassian Skeleton Key reminder now hidden for rogues (`xclass = "ROGUE"`); fixed its level gate key (`playerlevel` → `playerLevel`), and renamed its rule key from the copy-paste leftover `XP01:I109076` (colliding with the XP01 Goblin Gliders rule, which made the row show on level 80s) to `XP12:I-260232`.
+
+## 2026.11.04.01
+- Files: `fUI_QTGuideHelper.lua`, `fr0z3nUI_QuestTracker.toc`, `README Changelog.md`.
+- DelveTier: remove the equipped-item-level-unavailable chat warning; gated rows remain hidden until gear data is available.
+
 ## 2026.11.01.01
 - Files: `fUI_QTGuideHelper.lua`, `README.md`, `fr0z3nUI_QuestTracker.toc`, `README Changelog.md`.
 - Add `%wqt` for the world quest's remaining time: three characters, rounded down, `01M` through `99M` below 100 minutes, then `01H` through `99H` (capped). Unavailable or expired time displays `---`. Uses `C_TaskQuest.GetQuestTimeLeftSeconds` and the existing visible-countdown refresh.

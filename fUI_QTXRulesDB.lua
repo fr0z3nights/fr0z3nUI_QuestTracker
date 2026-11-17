@@ -229,6 +229,8 @@ SetZone("Silvermoon City, Quel'Thalas")
 	KQuest(93754, "Halduron: Maisara Caverns")						--	Scheduled	Player
 	KQuest(93753, "Halduron: Magister's Terrace")					--	Scheduled	Player
 
+	KQuest(93600, "The Arena Calls")								--	Scheduled	Player
+
 	KQuest(98951, "Wah'du 1")										--	Scheduled	Player
 	KQuest(98963, "Wah'du 2")										--	Scheduled	Player
 	KQuest(98962, "Wah'du 3")										--	Scheduled	Player

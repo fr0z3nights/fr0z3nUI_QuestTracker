@@ -49,7 +49,6 @@ do
     local ok, _, equippedItemLevel = pcall(GetAverageItemLevel)
     equippedItemLevel = ok and tonumber(equippedItemLevel) or nil
     if not equippedItemLevel or equippedItemLevel <= 0 then
-      Report("equipped item level unavailable; gated rows remain hidden until gear data is available.")
       return nil
     end
 

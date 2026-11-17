@@ -26,6 +26,15 @@ function G.HasZygorLink(rule)
 	return questID and questID > 0 and mapID and mapID > 0 or false
 end
 
+-- Click-to-copy (optional rule key `copyText`): returns the string to offer for
+-- copying, or nil when the rule has none.
+function G.GetRuleCopyText(rule)
+	if type(rule) ~= "table" then return nil end
+	local t = rule.copyText
+	if type(t) ~= "string" or t == "" then return nil end
+	return t
+end
+
 local function NormalizeZygorTitle(zygor, title)
 	title = title:gsub("^%s+", ""):gsub("%s+$", "")
 	title = title:gsub("^([^\\]+)", function(category)
