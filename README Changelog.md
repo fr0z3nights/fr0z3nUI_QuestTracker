@@ -4,6 +4,22 @@ Format: `YYYY.MM.DD.NN` (TOC `## Version`) — short summary. Newest at the top.
 
 Discipline: bump TOC `## Version` on every behavior/UI change (sanity check stays meaningful).
 
+## 2026.11.26.04
+- Files: `fUI_QTGuideXP12.lua`, `fr0z3nUI_QuestTracker.lua`, `fr0z3nUI_QuestTracker.toc`, `README.md`, `README Changelog.md`.
+- XP12: show the Altar visit reminder only when the tree is missing, not when its point data is unavailable.
+
+## 2026.11.26.03
+- Files: `fUI_QTGuideXP12.lua`, `fr0z3nUI_QuestTracker.lua`, `fr0z3nUI_QuestTracker.toc`, `README.md`, `README Changelog.md`.
+- XP12: show a visit reminder when Altar point data is unavailable; a known zero count still hides the row.
+
+## 2026.11.26.02
+- Files: `fUI_QTGuideXP12.lua`, `fr0z3nUI_QuestTracker.lua`, `fr0z3nUI_QuestTracker.toc`, `README.md`, `README Changelog.md`.
+- XP12: hide the Altar of Corrosion row when its unspent point count is zero or unavailable.
+
+## 2026.11.26.01
+- Files: `fUI_QTGuideXP12.lua`, `fr0z3nUI_QuestTracker.lua`, `fr0z3nUI_QuestTracker.toc`, `README.md`, `README Changelog.md`.
+- XP12: Altar of Corrosion displays the current character's unspent tree points in Silvermoon instead of counting an unrelated item; it updates when trait data changes.
+
 ## 2026.11.17.02
 - Files: `fr0z3nUI_QuestTracker.lua`, `fUI_QTGuide.lua`, `fUI_QTUsageUIR.lua`, `fUI_QTGuideXP12.lua`, `fr0z3nUI_QuestTracker.toc`, `README Changelog.md`.
 - Rules: new optional `copyText` key — left-clicking the tracker row opens a small movable popup with the text prefilled and preselected for Ctrl+C (Esc/Enter closes); hover shows a "Click to copy" tooltip. `copyText` takes priority over a `zygor` click on the same rule; rows with `copyText` are mouse-enabled like Zygor-linked rows.

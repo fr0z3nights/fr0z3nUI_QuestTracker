@@ -3381,6 +3381,51 @@ local function BuildRuleStatus(rule, ctx, opts)
     end
   end
 
+  if type(title) == "string" and title:find("{traitPoints}", 1, true) then
+    local quantity
+    local treeFound = false
+    local configsComplete = false
+    local treeID = tonumber(rule.traitTreeID)
+    if treeID and C_Traits and C_Traits.GetConfigsByType and C_Traits.GetConfigInfo
+        and C_Traits.GetTreeCurrencyInfo and Enum and Enum.TraitConfigType
+        and Enum.TraitConfigType.Generic then
+      local configIDs = C_Traits.GetConfigsByType(Enum.TraitConfigType.Generic)
+      configsComplete = type(configIDs) == "table"
+      for _, configID in ipairs(configIDs or {}) do
+        local configInfo = C_Traits.GetConfigInfo(configID)
+        if type(configInfo) ~= "table" or type(configInfo.treeIDs) ~= "table" then
+          configsComplete = false
+        else
+          for _, configTreeID in ipairs(configInfo.treeIDs) do
+            if configTreeID == treeID then
+              treeFound = true
+              local currencies = C_Traits.GetTreeCurrencyInfo(configID, treeID, false)
+              local currency = currencies and currencies[1]
+              if currency and type(currency.quantity) == "number" then
+                quantity = currency.quantity
+              end
+              break
+            end
+          end
+        end
+        if quantity ~= nil then break end
+      end
+    end
+    local missingText = configsComplete and not treeFound
+        and type(rule.traitTreeMissingText) == "string" and rule.traitTreeMissingText ~= ""
+        and rule.traitTreeMissingText or nil
+    if applyGates and rule.hideWhenNoTraitPoints == true then
+      if (quantity == nil and not missingText) or (quantity ~= nil and quantity <= 0) then
+        return nil
+      end
+    end
+    if quantity == nil and missingText then
+      title = missingText
+    else
+      title = title:gsub("{traitPoints}", quantity ~= nil and tostring(quantity) or "?")
+    end
+  end
+
   -- {wqGold} -> the world quest's actual gold reward (e.g. "123"), blank while not yet resolved.
   if type(title) == "string" and title:find("{wqGold}", 1, true) then
     local goldText = (type(wqGoldValue) == "number") and string.format("%4d", math.floor(wqGoldValue + 0.5)) or ""
@@ -5120,6 +5165,9 @@ frame:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
 frame:RegisterEvent("PLAYER_AVG_ITEM_LEVEL_UPDATE")
 SafeRegisterEvent(frame, "WALK_IN_DATA_UPDATE")
 SafeRegisterEvent(frame, "ACTIVE_DELVE_DATA_UPDATE")
+SafeRegisterEvent(frame, "TRAIT_DATA_READY")
+SafeRegisterEvent(frame, "TRAIT_TREE_CURRENCY_INFO_UPDATED")
+SafeRegisterEvent(frame, "TRAIT_CONFIG_UPDATED")
 
 -- Refresh quickly when spells/professions update (e.g. learning a new profession skill line).
 frame:RegisterEvent("SPELLS_CHANGED")

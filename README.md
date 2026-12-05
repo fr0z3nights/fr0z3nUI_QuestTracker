@@ -146,6 +146,17 @@ gates still apply.
 The `%wqg` and `{wqGold}` reward placeholders are right-aligned in a minimum
 four-character field, so values such as `975` and `1784` line up.
 
+### Trait Tree Points
+Set `traitTreeID` on a rule and use `{traitPoints}` in its displayed text to
+show the current character's unspent quantity of the tree's first currency.
+The value is `?` while the tree or currency data is unavailable. Trait updates
+refresh the display automatically. Add `hideWhenNoTraitPoints = true` to hide
+the row when the quantity is zero or the data is unavailable. Set
+`traitTreeMissingText` to display that message instead when the tree is absent
+from the available generic configurations. A missing tree does not mean the
+character has never visited it; incomplete configuration or currency data is
+still treated as unavailable.
+
 ## Map Event Gates
 Rules can use `eventPOI = { areaPoiID, mapID }` to show only while that event
 is returned by `C_AreaPoiInfo.GetEventsForMap` and marked `isCurrentEvent`.
