@@ -55,11 +55,12 @@ local bakedRules = {
 --  2112  Valdrakken (Dragon Isles Capital)
 
 --                                                                                                                                       -- mapIDs: fUI_QTUsage.lua
-	{key = "XP10:Q67700A",  questID = 67700, prereq = {30515,}, faction = "A",  label = "10  Dragon Isles A", frameID = "list1",  hideDone = true, mapID = {"CAP","DRG",},  questInfo = "Dragon Isles\n + The Waking Shores (Zygor)\n + Cata Portal Balcony\n + Do Initial Quests\n + Take Portal", },
-	{key = "XP10:Q67700H",  questID = 67700, prereq = {30515,}, faction = "H",  label = "10  Dragon Isles H", frameID = "list1",  hideDone = true, mapID = {"CAP","DRG",},  questInfo = "Dragon Isles\n + The Waking Shores (Zygor)\n + Cata Portal Area   \n + Do Initial Quests\n + Take Portal", },
-	{key = "XP10:Q65646",   questID = 65646,                                    label = "10  34 Slot Bag",    frameID = "list1",  hideDone = true, mapID = {"CAP","DRG",},  questInfo = "Dragon Isles\n + Misty Satchel BH Waterfall\n - Waking Shores @ 58,53", },
+	{key = "XP10:Q67700A",  questID = 67700, prereq = {30515,}, faction = "A",		label = "10  Dragon Isles A",		frameID = "list1",  hideDone = true,	mapID = {"CAP","DRG",},	questInfo = "Dragon Isles\n + The Waking Shores (Zygor)\n + Cata Portal Balcony\n + Do Initial Quests\n + Take Portal", },
+	{key = "XP10:Q67700H",  questID = 67700, prereq = {30515,}, faction = "H",		label = "10  Dragon Isles H",		frameID = "list1",  hideDone = true,	mapID = {"CAP","DRG",},	questInfo = "Dragon Isles\n + The Waking Shores (Zygor)\n + Cata Portal Area   \n + Do Initial Quests\n + Take Portal", },
+	{key = "XP10:Q65646",   questID = 65646,                                    	label = "10  34 Slot Bag",			frameID = "list1",  hideDone = true,	mapID = {"CAP","DRG",},	questInfo = "Dragon Isles\n + Misty Satchel BH Waterfall\n - Waking Shores @ 58,53", },
+	{key = "XP12:I-201470",	questIDs = { 72291,72292, }, 							label = "10  Memorable Victory",	frameID = "list2",						mapID = {"DRG"}, 		itemInfo  = "Memorable Victory",	font = "lsm:Bazooka", size = 18, color = "FF43FFEF", align = "center", list = "btm", pad = 4,	zygor = {"REPUTATIONS\\Dragonflight Reputations\\Iskaara Tuskarr\\Community Feast",0,1,6}, showIf = { itemIDs = { 201470, 201471 }, count = 1 },	},
 
-	
+
 
 
 }

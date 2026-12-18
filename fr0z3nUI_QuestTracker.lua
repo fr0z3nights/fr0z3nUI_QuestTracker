@@ -1684,6 +1684,47 @@ local function PlayerHasFindFishUnlocked()
   return false
 end
 
+local weeklyRewardsWarningShown = false
+local function HasWeeklyRewardAvailable()
+  if type(C_WeeklyRewards) ~= "table" then
+    if C_AddOns and type(C_AddOns.LoadAddOn) == "function" then
+      pcall(C_AddOns.LoadAddOn, "Blizzard_WeeklyRewards")
+    elseif type(LoadAddOn) == "function" then
+      pcall(LoadAddOn, "Blizzard_WeeklyRewards")
+    end
+  end
+
+  if type(C_WeeklyRewards) == "table" then
+    for _, name in ipairs({ "HasAvailableRewards", "CanClaimRewards" }) do
+      local query = C_WeeklyRewards[name]
+      if type(query) == "function" then
+        local ok, available = pcall(query)
+        if ok and type(available) == "boolean" then
+          return available
+        end
+      end
+    end
+    if type(C_WeeklyRewards.GetActivities) == "function" then
+      local ok, activities = pcall(C_WeeklyRewards.GetActivities)
+      if ok and type(activities) == "table" then
+        for _, activity in ipairs(activities) do
+          if type(activity) == "table" and (activity.hasReward == true
+              or activity.hasAvailableReward == true or activity.rewardAvailable == true) then
+            return true
+          end
+        end
+        return false
+      end
+    end
+  end
+
+  if not weeklyRewardsWarningShown then
+    weeklyRewardsWarningShown = true
+    Print("Great Vault reward status is unavailable.")
+  end
+  return nil
+end
+
 local function EvaluateRuleCondition(node)
   if type(node) ~= "table" then return false end
 
@@ -1718,6 +1759,14 @@ local function EvaluateRuleCondition(node)
   end
 
   local hadCondition = false
+
+  if node.weeklyRewardAvailable ~= nil then
+    hadCondition = true
+    local available = HasWeeklyRewardAvailable()
+    if available == nil or available ~= node.weeklyRewardAvailable then
+      return false
+    end
+  end
 
   if node.class ~= nil then
     hadCondition = true
@@ -5168,6 +5217,8 @@ SafeRegisterEvent(frame, "ACTIVE_DELVE_DATA_UPDATE")
 SafeRegisterEvent(frame, "TRAIT_DATA_READY")
 SafeRegisterEvent(frame, "TRAIT_TREE_CURRENCY_INFO_UPDATED")
 SafeRegisterEvent(frame, "TRAIT_CONFIG_UPDATED")
+SafeRegisterEvent(frame, "WEEKLY_REWARDS_UPDATE")
+SafeRegisterEvent(frame, "WEEKLY_REWARDS_ITEM_CHANGED")
 
 -- Refresh quickly when spells/professions update (e.g. learning a new profession skill line).
 frame:RegisterEvent("SPELLS_CHANGED")
@@ -5213,7 +5264,21 @@ local function OnQuestEventGroup()
   end
 end
 
+local function ScheduleWeeklyRewardsRefresh()
+  for _, delay in ipairs({ 0, 0.25, 0.75, 1.5, 3, 5 }) do
+    C_Timer.After(delay, RefreshAll)
+  end
+end
+
 local function FQT_OnEvent(_, event, ...)
+  if event == "WEEKLY_REWARDS_ITEM_CHANGED" then
+    local rewardsFrame = _G and _G.WeeklyRewardsFrame
+    if rewardsFrame and not rewardsFrame.fqtRefreshHooked then
+      rewardsFrame.fqtRefreshHooked = true
+      rewardsFrame:HookScript("OnHide", ScheduleWeeklyRewardsRefresh)
+    end
+    ScheduleWeeklyRewardsRefresh()
+  end
   if event == "MERCHANT_SHOW" then
     if ns and ns.Merchant and ns.Merchant.OnMerchantShow then
       ns.Merchant.OnMerchantShow(frame)

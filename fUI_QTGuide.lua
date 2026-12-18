@@ -126,6 +126,23 @@ function G.LoadZygorGuide(rule)
 	end
 	G.InstallZygorBypass()
 	local guideTitle, _, closeOnTurnIn, guideStep = G.GetZygorDetails(rule)
+	local closeQuestIDs, questCompletedAtLoad
+	if closeOnTurnIn == 1 and not tonumber(rule.questID) and type(rule.questIDs) == "table" then
+		closeQuestIDs, questCompletedAtLoad = {}, {}
+		for _, value in ipairs(rule.questIDs) do
+			local questID = tonumber(value)
+			if not questID or questID <= 0 or questID ~= math.floor(questID) then
+				print("|cff00ccff[FQT]|r Invalid Zygor close quest ID: " .. tostring(value))
+				return false
+			end
+			closeQuestIDs[#closeQuestIDs + 1] = questID
+			questCompletedAtLoad[questID] = C_QuestLog.IsQuestFlaggedCompleted(questID) and true or false
+		end
+		if #closeQuestIDs == 0 then
+			print("|cff00ccff[FQT]|r Cannot track Zygor guide closure: questIDs is empty.")
+			return false
+		end
+	end
 	local questSteps
 	if type(guideStep) == "table" and type(guideStep[2]) == "table" then
 		questSteps = {}
@@ -171,9 +188,11 @@ function G.LoadZygorGuide(rule)
 			zygor.Tabs:LoadGuideToTab(guide, tonumber(zygorStep))
 			G.SetZygorCloseQuest(nil)
 			local questID = tonumber(rule.questID)
-			if (closeOnTurnIn == 1 and questID and questID > 0) or questSteps then
+			if (closeOnTurnIn == 1 and questID and questID > 0) or closeQuestIDs or questSteps then
 				G.SetZygorCloseQuest({
 					questID = closeOnTurnIn == 1 and questID or nil,
+					questIDs = closeQuestIDs,
+					questCompletedAtLoad = questCompletedAtLoad,
 					title = guide.title,
 					questSteps = questSteps,
 				})
@@ -312,10 +331,22 @@ do
 	OnEvent = function(_, event, questID)
 		if event == "QUEST_LOG_UPDATE" then
 			local pending = G._zygorCloseQuest
-			if not (pending and pending.questID and C_QuestLog.IsQuestFlaggedCompleted(pending.questID)) then
-				return
+			if not pending then return end
+			local completedID
+			if pending.questID and C_QuestLog.IsQuestFlaggedCompleted(pending.questID) then
+				completedID = pending.questID
 			end
-			event, questID = "QUEST_TURNED_IN", pending.questID
+			for _, id in ipairs(pending.questIDs or {}) do
+				local completed = C_QuestLog.IsQuestFlaggedCompleted(id)
+				if not completed then
+					pending.questCompletedAtLoad[id] = false
+				elseif not pending.questCompletedAtLoad[id] then
+					completedID = id
+					break
+				end
+			end
+			if not completedID then return end
+			event, questID = "QUEST_TURNED_IN", completedID
 		end
 		if event == "PLAYER_REGEN_ENABLED" then
 			if G._zygorCloseAllPending and not InCombatLockdown() then
@@ -343,6 +374,14 @@ do
 		if not pending then return end
 		questID = tonumber(questID)
 		local close = pending.questID == questID
+		if not close then
+			for _, id in ipairs(pending.questIDs or {}) do
+				if id == questID then
+					close = true
+					break
+				end
+			end
+		end
 		local step
 		if close then
 			if InCombatLockdown() then

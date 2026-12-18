@@ -100,6 +100,10 @@ the same tokens twice. Close and reopen the merchant to refresh the budget
 after acquiring more tokens or an unsuccessful purchase. Bank-held tokens do
 not count. The configured cost must match the merchant's actual per-item cost.
 
+The Silvermoon "Guild Vault Unlocked" reminder uses Great Vault reward availability,
+independently of the Great Vault token exchange. It disappears after the reward is claimed.
+Rules can use `showIf = { weeklyRewardAvailable = true }` for this availability check.
+
 ### List Entry Padding
 Set `pad = 0` on a list entry to remove the gap after that entry, including the
 normal 2-pixel gap and frame-wide list spacing. Omit `pad` to use normal spacing.
@@ -177,9 +181,13 @@ The tooltip flag (`zygorTT`) is `1` to show or `0` to hide (default).
 The close flag (`zygorX`) is `1` to close the guide tab when this rule's `questID`
 is turned in or becomes flagged completed on a quest-log update, or `0` to keep it
 open (default). POI disappearance or the row hiding does not cancel this check.
+If no `questID` is set, `questIDs = { ... }` closes the guide when any listed quest
+is turned in or newly flagged completed. Already-completed flags at guide load do
+not trigger this fallback. A single `questID` takes precedence over `questIDs`.
 This only applies after clicking
-the rule during the current session, whether its guide tab is active or inactive;
-the viewer itself is not hidden. Clicking another rule replaces the pending action.
+the rule, whether its guide tab is active or inactive; pending actions survive
+reloads and relogs while the guide tab remains open.
+The viewer itself is not hidden. Clicking another rule replaces the pending action.
 If turn-in occurs during combat lockdown, tab closure waits until combat ends.
 Clicking another rule before then replaces or clears the queued closure too.
 The step can be a number or `{ AllianceStep, HordeStep }`.
@@ -196,8 +204,7 @@ Turning in 30506 moves the matching open tab to step 46; turning in 30515
 closes it because `zygorX = 1`. With `zygorX = 0`, the skips still work but the
 tab remains open. Inactive tabs are updated without switching away from the active guide.
 On clicking the row, already-completed action quests select their step immediately
-(the last completed action in list order wins). The same current-session and
-single-pending-action limits apply.
+(the last completed action in list order wins). The same single-pending-action limit applies.
 Without a step, Zygor uses its normal starting-step behavior. Zygor must be
 loaded and initialized; unavailable guides produce a chat message.
 If exact lookup fails, FQT tries a unique full-path match ignoring case,
@@ -212,7 +219,7 @@ reusing Zygor's world-quest tab. No map click, tracked quest, or `zygor` title i
 needed. An explicit `zygor` title takes priority over this automatic lookup.
 For automatic world-quest links, set standalone `zygorX = 1` to close the resolved
 guide tab when `wqID[1]` is turned in, whether the tab is active or inactive.
-As with explicit links, the row must first be clicked during the current session.
+As with explicit links, the row must first be clicked to arm the action.
 
 The eligibility bypass applies to guides loaded from Zygor itself as well as FQT.
 It does not bypass missing guides, subscription restrictions, or unrelated dialogs,
